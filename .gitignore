@@ -1,0 +1,5 @@
+# Fonts copied from the car's firmware for the local preview. They belong to their owners: never commit them.
+fonts-local/
+build/
+*.pem
+*.log

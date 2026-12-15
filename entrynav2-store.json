@@ -1,0 +1,21 @@
+{
+  "schema": 3,
+  "id": "bordcomputer",
+  "name": "Bordcomputer",
+  "repository": "elsi06/entrynav2-bordcomputer",
+  "target": "entryevo-002.176.001-armhf",
+  "min_store_version": "0.2.0",
+  "permissions": ["background"],
+  "description": "docs/description.txt",
+  "release_notes": "docs/release-notes.txt",
+  "files": {
+    "bin/bordcomputer-panel": "dist/bin/bordcomputer-panel",
+    "plugin/Bordcomputer.manifest": "dist/plugin/Bordcomputer.manifest",
+    "plugin/Bordcomputer.xml": "dist/plugin/Bordcomputer.xml",
+    "plugin/Bordcomputer_ALL_Images.zip": "dist/plugin/Bordcomputer_ALL_Images.zip",
+    "plugin/Bordcomputer_ALL_Texts.zip": "dist/plugin/Bordcomputer_ALL_Texts.zip",
+    "plugin/LICENSE.md": "dist/plugin/LICENSE.md",
+    "plugin/NOTICE": "dist/plugin/NOTICE",
+    "plugin/libBordcomputer.so": "dist/plugin/libBordcomputer.so"
+  }
+}
