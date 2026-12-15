@@ -2,7 +2,7 @@ entrynav2-store-package 1
 app bordcomputer
 source elsi06/entrynav2-bordcomputer
 target entryevo-002.176.001-armhf
-version 0.1.0
+version 0.1.1
 requires 0.2.0
 permissions background
 file 0755 74708 ae85fff6c434b7191054a757d3d67c4c0e6f225a7292994b1803fc8f389a1ae7 bin/bordcomputer-panel
@@ -13,4 +13,4 @@ file 0644 2361 46fc6440411af2c5888d5c801462e738dafbc61aebda024d3a3737b719ff5d00 
 file 0644 5781 0845bc67abf0f3f155d33b62a327b5445f78f02cef002065f5ec82c33a9677a8 plugin/LICENSE.md
 file 0644 240 f42684f3a5fc2044e369b28b33c83f8eab2abda63193828271144256c7610a8e plugin/NOTICE
 file 0755 40124 1804bc5c79c44dda940f0aac4eecdb0cb70e6236f58a9d72d18a7dc63e62470c plugin/libBordcomputer.so
-notes 174 f423e11a1f5737bf012450d9f2bcb4471fd267a429c94ae9d73d60c6bae71859
+notes 264 71f0f9726b6202cc6deb80ac02a52c7dcf9b1156cd4bc7d5db7312d66659754d
