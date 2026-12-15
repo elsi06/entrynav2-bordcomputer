@@ -1,0 +1,4 @@
+entrynav2-store-source 1
+app bordcomputer
+name Bordcomputer
+source elsi06/entrynav2-bordcomputer

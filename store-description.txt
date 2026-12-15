@@ -1,0 +1,7 @@
+entrynav2-store-description 1
+app bordcomputer
+source elsi06/entrynav2-bordcomputer
+
+Bordcomputer zeigt die Werte deines Autos live neben der iDrive-Liste: Tempo, Reichweite, Verbrauch, Batterie und Laden, Fahrt mit G-Meter, Motor- und Umgebungswerte. "Live-Ansicht" zeigt alles im Vollbild. Die App erkennt selbst, ob das Auto elektrisch oder mit Verbrennungsmotor fährt, und zeigt nur, was das Auto meldet. Sie liest nur und schreibt nichts in das Auto.
+
+Bordcomputer shows your car's values live next to the iDrive list: speed, range, consumption, battery and charging, the trip with a G-meter, engine and surroundings. "Live view" shows it all full screen. It finds out by itself whether the car is electric or has a combustion engine and shows only what the car reports. It only reads and never writes to the car.
