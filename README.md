@@ -36,7 +36,7 @@ With the prepared emulator checkout next to this repository:
 
 ```sh
 python3 build.py        # writes dist/: plugin/ and bin/, as entrynav2-store.json maps them
-python3 ../entrynav2_store/hu_store/publisher.py validate --root . --repository elsi06/entrynav2-bordcomputer --version 0.1.0
+python3 ../entrynav2_store/hu_store/publisher.py validate --root . --repository elsi06/entrynav2-bordcomputer --version 0.2.0
 ```
 
 Rebuild `dist/` and commit it with every change to `panel/` or `plugin/`.

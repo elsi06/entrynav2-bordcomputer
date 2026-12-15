@@ -1,2 +1,2 @@
-Beta. Name jetzt "Bordcomputer (Beta)", Lizenz wie beim Store: PolyForm Noncommercial 1.0.0. App selbst unverändert seit 0.1.0.
-Beta. Now named "Bordcomputer (Beta)", licensed like the Store: PolyForm Noncommercial 1.0.0. The app itself is unchanged since 0.1.0.
+Beta. Farbwelt wie im iDrive: Auf einem MINI Lounge-Farben, im Sport-Modus rotes Go-Kart. Auf einem BMW zeigt die Live-Ansicht den Fahrmodus in der Farbe des iDrive. Neue Listenzeile "Farbwelt": wie Fahrmodus, Lounge oder Go-Kart.
+Beta. Colour world as in the iDrive: on a MINI the Lounge colours, red Go-Kart in Sport. On a BMW the live view shows the driving mode in the iDrive's colour. New list line "Colour world": follow the driving mode, Lounge or Go-Kart.
