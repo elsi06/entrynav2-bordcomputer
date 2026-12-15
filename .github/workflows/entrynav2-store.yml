@@ -3,6 +3,7 @@ on:
   pull_request:
   release:
     types: [published]
+  workflow_dispatch:  # retry a release: run it on its tag
 permissions: {}
 concurrency:
   group: entrynav2-store
