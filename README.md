@@ -1,4 +1,4 @@
-# Bordcomputer
+# Bordcomputer (Beta)
 
 An extended on-board computer for EntryNav2 (EntryEvo, firmware 002.176.001), installed through the [EntryNav2 Store](https://github.com/elsi06/entrynav2_store).
 
@@ -69,10 +69,12 @@ In iDrive: **Apps → Repositories → Add repository**, enter `elsi06/entrynav2
 
 ## Licence
 
-This repository's source code is under the [MIT License](LICENSE). The plugin links the PluginApp framework of [EntryNav2 (EntryEvo) Android Auto](https://github.com/Jiraiya43/EntryNav2-Android-Auto), PolyForm Noncommercial 1.0.0, so the built plugin (`dist/plugin/libBordcomputer.so`) may only be used noncommercially. It ships that licence as `LICENSE.md` with a `NOTICE`.
+Starting with 0.1.1, the original code and documentation in this repository are licensed under [PolyForm Noncommercial 1.0.0](LICENSE), as the EntryNav2 Store is. Keep the `Required Notice` line from [LICENSE](LICENSE) with every copy. Commercial use requires separate permission from elsi06. Version 0.1.0 was published under the MIT License and keeps those terms.
+
+The plugin links the PluginApp framework of [EntryNav2 (EntryEvo) Android Auto](https://github.com/Jiraiya43/EntryNav2-Android-Auto), also PolyForm Noncommercial 1.0.0. The built plugin ships that project's licence as `LICENSE.md` with a `NOTICE`.
 
 Bordcomputer is an independent project. It is not affiliated with, authorized or endorsed by BMW AG or MINI. BMW, MINI and iDrive are trademarks of BMW AG.
 
-## Not tested on a car yet
+## Beta: not tested on a car yet
 
 Checked in the emulator and on the PC only. What still needs a car: which CDS properties a MINI actually delivers and in which layout (see `cds-samples.txt`), the units of the consumption values, and the panel's speed on the head unit's CPU.

@@ -1,7 +1,7 @@
 {
   "schema": 3,
   "id": "bordcomputer",
-  "name": "Bordcomputer",
+  "name": "Bordcomputer (Beta)",
   "repository": "elsi06/entrynav2-bordcomputer",
   "target": "entryevo-002.176.001-armhf",
   "min_store_version": "0.2.0",
