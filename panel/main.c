@@ -8,6 +8,8 @@
 //   show full                the live view
 //   hide                     nothing on screen
 //   demo <0|1|2>             off, electric or combustion demo values
+//   brand <mini|bmw|bmwi|bmwm>  the design the HMI runs: on a MINI the colours follow the driving mode
+//   world <auto|lounge|gokart>  the colour world chosen in the app
 // End of input (the plugin or the HMI stopped) takes the surface away and ends the program.
 // Every first value of a property is written once to <data dir>/cds-samples.txt, so the texts a car really sends can
 // be checked.
@@ -112,10 +114,12 @@ static void command(Panel* p, char* line, double now) {
     } else if (!strcmp(line, "hide")) {
         p->mode = HIDDEN;
     } else if (!strncmp(line, "demo ", 5)) {
-        const int german = p->model.german;
         p->demo = atoi(line + 5);
-        bc_model_init(&p->model);  // demo and real values never mix
-        p->model.german = german;
+        bc_model_reset(&p->model);  // demo and real values never mix
+    } else if (!strncmp(line, "brand ", 6)) {
+        p->model.brand = bc_brand_from_name(line + 6);
+    } else if (!strncmp(line, "world ", 6)) {
+        p->model.world = bc_world_from_name(line + 6);
     }
 }
 

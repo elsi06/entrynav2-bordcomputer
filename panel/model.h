@@ -41,6 +41,12 @@ enum {
 
 #define BC_HISTORY 300  // one sample a second: five minutes
 
+// The brand whose iDrive design the HMI runs, and the colour world the user chose in the app.
+enum { BC_BRAND_UNKNOWN, BC_BRAND_MINI, BC_BRAND_BMW, BC_BRAND_BMWI, BC_BRAND_BMWM };
+enum { BC_WORLD_AUTO, BC_WORLD_LOUNGE, BC_WORLD_GOKART, BC_WORLD_COUNT };
+// The HMI's groups of driving modes (CCarFesModeService), for the mode chip.
+enum { BC_GROUP_NONE, BC_GROUP_SPORT, BC_GROUP_COMFORT, BC_GROUP_ECOPRO };
+
 typedef struct {
     double value;
     double at;   // monotonic seconds of the last update, 0 = never
@@ -63,9 +69,16 @@ typedef struct {
     double lastSample;  // monotonic seconds of the last history sample
     int german;         // 1: German texts and number format
     int demo;
+    // Driving mode: the raw bus values of driving.mode and driving.mode35up (-1 never sent) and the HMI's own mode
+    // (EFESMode, 0 none) they map to. See docs/drive-mode-colors.md.
+    int modeRaw, mode35upRaw, fesMode;
+    int brand, world;   // BC_BRAND_*, BC_WORLD_*: settings, kept by bc_model_reset
+    double sport;       // 0 lounge .. 1 Go-Kart, eased towards bc_gokart()
 } BcModel;
 
 void bc_model_init(BcModel* m);
+// Forgets every value but keeps the settings: language, brand and colour world.
+void bc_model_reset(BcModel* m);
 // One CDS change: its property name and its JSON text. Unknown properties are ignored.
 void bc_model_cds(BcModel* m, const char* property, const char* json, double now);
 // Language from the CDS vehicle.language text or a plain tag ("de", "en").
@@ -81,6 +94,18 @@ int bc_electric(const BcModel* m, double now);
 // Seconds since the first value; kilometres since then (-1 without an odometer).
 double bc_trip_seconds(const BcModel* m, double now);
 double bc_trip_km(const BcModel* m);
+
+// ---- driving mode and colour world ----------------------------------------------------------------------------------
+// A raw bus value to the HMI's EFESMode, as CDevCarFES35 (mode35up) and CDevCarFESRueko (mode) map it; 0 for none.
+int bc_fes_from_bus(int mode35up, int raw);
+int bc_fes_group(int fesMode);  // BC_GROUP_*
+// 1 when the panel should wear the Go-Kart colours now: the user's choice, or on a MINI the mode the HMI turns red.
+int bc_gokart(const BcModel* m);
+int bc_brand_from_name(const char* name);  // "mini", "bmw", "bmwi", "bmwm"
+int bc_world_from_name(const char* name);  // "auto", "lounge", "gokart"; BC_WORLD_AUTO otherwise
+const char* bc_world_name(int world);
+// The mode's name for the chip ("SPORT", "ECO PRO" ...), NULL when the mode is unknown.
+const char* bc_fes_name(const BcModel* m);
 
 // ---- JSON (exposed for the tests) ----------------------------------------------------------------------------------
 typedef struct {

@@ -37,7 +37,7 @@ def layout(package):
     sub = ET.SubElement
     sub(sub(app, "entryButton", action="2", id="1", model="3", imageModel="4"), "properties")
     actions = sub(app, "actions")
-    for action in (2, 21, 22, 23, 24, 26):
+    for action in (2, 21, 22, 23, 24, 26, 27):
         sub(actions, "raAction", id=str(action))
     sub(actions, "hmiAction", id="25", target="11")  # the live view
     models = sub(app, "models")
@@ -45,7 +45,7 @@ def layout(package):
         sub(sub(models, "textIdModel", id=str(mid), textId=str(tid)), "synonyms")
     sub(models, "imageIdModel", id="4", imageId="55001")
     sub(models, "imageIdModel", id="16", imageId="55003")
-    for mid in (31, 32, 33, 34, 36):  # the page lines and the demo switch: text set by menu.cpp
+    for mid in (31, 32, 33, 34, 36, 38):  # the page lines, the demo and colour switches: text set by menu.cpp
         sub(models, "raDataModel", id=str(mid))
     sub(sub(app, "events"), "focusEvent", id="51", target="10")
     states = sub(app, "hmiStates")
@@ -54,6 +54,7 @@ def layout(package):
         sub(pages, "button", id=str(61 + i), action=str(21 + i), model=str(31 + i))
     sub(pages, "button", id="65", action="25", model="35")
     sub(pages, "button", id="66", action="26", model="36")
+    sub(pages, "button", id="67", action="27", model="38")
     # The live view: an inert state that holds iDrive's focus while the panel covers the screen. BACK leaves it.
     live = sub(sub(states, "hmiState", id="11", parentId="10", text=" ", textModel="37"), "components")
     image = sub(sub(live, "image", id="71", model="16"), "properties")

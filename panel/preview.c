@@ -72,6 +72,25 @@ int main(int argc, char** argv) {
     snprintf(out, sizeof(out), "%s/live.png", argv[4]);
     compose(argv[3], s, BC_FULL_X, BC_FULL_Y, out);
     cairo_surface_destroy(s);
+    // the Go-Kart colour world of a MINI in Sport
+    BcModel sport = m;
+    sport.brand = BC_BRAND_MINI;
+    sport.fesMode = 1;
+    sport.sport = 1;
+    s = cairo_image_surface_create(BC_CAIRO_FORMAT_ARGB32, BC_FULL_W, BC_FULL_H);
+    cr = cairo_create(s);
+    bc_draw_full(cr, &sport, &fonts, BC_FULL_W, BC_FULL_H, t);
+    cairo_destroy(cr);
+    snprintf(out, sizeof(out), "%s/live-gokart.png", argv[4]);
+    compose(argv[3], s, BC_FULL_X, BC_FULL_Y, out);
+    cairo_surface_destroy(s);
+    s = cairo_image_surface_create(BC_CAIRO_FORMAT_ARGB32, BC_PANEL_W, BC_PANEL_H);
+    cr = cairo_create(s);
+    bc_draw_panel(cr, &sport, &fonts, PAGE_OVERVIEW, BC_PANEL_W, BC_PANEL_H, t);
+    cairo_destroy(cr);
+    snprintf(out, sizeof(out), "%s/panel-overview-gokart.png", argv[4]);
+    compose(argv[3], s, BC_PANEL_X, BC_PANEL_Y, out);
+    cairo_surface_destroy(s);
     // without any value: what a car that sends nothing shows
     BcModel empty;
     bc_model_init(&empty);
