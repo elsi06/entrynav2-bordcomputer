@@ -22,6 +22,7 @@ jobs:
           mkdir -p build
           cc -std=gnu11 -Wall -o build/test_panel tools/test_panel.c panel/model.c panel/text.c panel/ilm.c -lm
           build/test_panel
-      - uses: elsi06/entrynav2_store@v1
+      # The Store has no v1 tag yet: pinned to a reviewed commit of its main branch.
+      - uses: elsi06/entrynav2_store@073d5cb5764de5340de29a824be1a1cbaaaea0a0 # main 2026-12
         with:
           signing-key: ${{ secrets.ENTRYNAV2_STORE_SIGNING_KEY }}
