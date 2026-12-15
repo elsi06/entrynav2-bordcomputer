@@ -6,18 +6,62 @@
 
 #include "text.h"
 
-// ---- palette: the iDrive's deep teal, its cyan arc, and three signal colours -----------------------------------------
+// ---- palette: the iDrive's colour worlds -----------------------------------------------------------------------------
+// Two worlds from the car's own colour registry (mini/id6l/widget/CID_colorregistry.pbc): Lounge, the deep teal with
+// the cyan arc (CID_MINI_GLOBAL_*), and Go-Kart, anthracite with red (CID_MINI_GOKART_*). theme() mixes them by
+// BcModel.sport for every frame, so a change of driving mode fades as on the iDrive.
 typedef struct {
     double r, g, b;
 } Rgb;
-static const Rgb kText = {0.93, 0.97, 1.00};
-static const Rgb kSoft = {0.64, 0.78, 0.86};
-static const Rgb kDim = {0.42, 0.54, 0.62};
-static const Rgb kCyan = {0.33, 0.90, 1.00};
-static const Rgb kGreen = {0.38, 0.93, 0.66};
+typedef struct {
+    Rgb text, soft, dim, accent, accent2, violet;
+    Rgb cardTop, cardBottom, fullInner, fullOuter;
+} Theme;
+static const Theme kLounge = {
+    {0.93, 0.97, 1.00}, {0.64, 0.78, 0.86}, {0.42, 0.54, 0.62},
+    {0.451, 0.969, 1.000},  // MAIN_CURSOR #73F7FF
+    {0.38, 0.93, 0.66}, {0.64, 0.56, 1.00},
+    {0.040, 0.125, 0.180}, {0.016, 0.060, 0.098}, {0.055, 0.180, 0.245}, {0.012, 0.045, 0.075}};
+static const Theme kGokart = {
+    {0.96, 0.96, 0.97}, {0.624, 0.686, 0.733},  // CCP_BASE #9FAFBB
+    {0.404, 0.439, 0.463},                      // MAIN_DOTS #677076
+    {0.890, 0.024, 0.075},                      // CONTROLLER_BLUE #E30613
+    {1.00, 0.45, 0.33}, {0.78, 0.80, 0.84},
+    {0.098, 0.133, 0.149},  // PANEL_POPUP #192226
+    {0.016, 0.024, 0.027},  // BACKGROUND_SHADOW #040607
+    {0.137, 0.157, 0.173},  // CONTROLLER_INNER #23282C
+    {0.016, 0.024, 0.027}};
+static Rgb kText, kSoft, kDim, kCyan, kGreen, kViolet;
+static Rgb kCardTop, kCardBottom, kFullInner, kFullOuter;
 static const Rgb kAmber = {1.00, 0.72, 0.30};
 static const Rgb kRed = {1.00, 0.38, 0.44};
-static const Rgb kViolet = {0.64, 0.56, 1.00};
+
+static Rgb mix(Rgb a, Rgb b, double t) {
+    return (Rgb){a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t};
+}
+
+static void theme(const BcModel* m) {
+    const double t = m->sport < 0 ? 0 : m->sport > 1 ? 1 : m->sport;
+    kText = mix(kLounge.text, kGokart.text, t);
+    kSoft = mix(kLounge.soft, kGokart.soft, t);
+    kDim = mix(kLounge.dim, kGokart.dim, t);
+    kCyan = mix(kLounge.accent, kGokart.accent, t);
+    kGreen = mix(kLounge.accent2, kGokart.accent2, t);
+    kViolet = mix(kLounge.violet, kGokart.violet, t);
+    kCardTop = mix(kLounge.cardTop, kGokart.cardTop, t);
+    kCardBottom = mix(kLounge.cardBottom, kGokart.cardBottom, t);
+    kFullInner = mix(kLounge.fullInner, kGokart.fullInner, t);
+    kFullOuter = mix(kLounge.fullOuter, kGokart.fullOuter, t);
+}
+
+// The driving mode's colour as the iDrive shows it: MINI's Sport/Mid/Green, or BMW's
+// Sport_Active/Comfort_Active/Eco_Active (common/widget/colorregistry.pbc).
+static Rgb mode_colour(const BcModel* m) {
+    static const Rgb mini[4] = {{0, 0, 0}, {0.890, 0.024, 0.075}, {0.451, 0.969, 1.000}, {0.208, 1.000, 0.278}};
+    static const Rgb bmw[4] = {{0, 0, 0}, {1.000, 0.294, 0.000}, {0.592, 0.714, 0.749}, {0.157, 0.494, 0.757}};
+    const int g = bc_fes_group(m->fesMode);
+    return m->brand == BC_BRAND_MINI ? mini[g] : bmw[g];
+}
 
 static const double kPi = 3.14159265358979323846;
 
@@ -119,8 +163,8 @@ static void rounded(cairo_t* cr, double x, double y, double w, double h, double 
 // The glass card everything sits on: dark teal, a faint cyan rim and a soft light from the top.
 static void card(cairo_t* cr, double x, double y, double w, double h, double r) {
     cairo_pattern_t* bg = cairo_pattern_create_linear(0, y, 0, y + h);
-    cairo_pattern_add_color_stop_rgba(bg, 0, 0.040, 0.125, 0.180, 0.90);
-    cairo_pattern_add_color_stop_rgba(bg, 1, 0.016, 0.060, 0.098, 0.94);
+    cairo_pattern_add_color_stop_rgba(bg, 0, kCardTop.r, kCardTop.g, kCardTop.b, 0.90);
+    cairo_pattern_add_color_stop_rgba(bg, 1, kCardBottom.r, kCardBottom.g, kCardBottom.b, 0.94);
     rounded(cr, x, y, w, h, r);
     cairo_set_source(cr, bg);
     cairo_fill(cr);
@@ -655,6 +699,7 @@ static void page_drive(cairo_t* cr, const BcFonts* f, const BcModel* m, double w
 }
 
 void bc_draw_panel(cairo_t* cr, const BcModel* m, const BcFonts* f, int page, int w, int h, double now) {
+    theme(m);
     cairo_save(cr);
     cairo_set_operator(cr, BC_CAIRO_OPERATOR_CLEAR);
     cairo_paint(cr);
@@ -671,12 +716,13 @@ void bc_draw_panel(cairo_t* cr, const BcModel* m, const BcFonts* f, int page, in
 
 // ---- the live view --------------------------------------------------------------------------------------------------
 void bc_draw_full(cairo_t* cr, const BcModel* m, const BcFonts* f, int w, int h, double now) {
+    theme(m);
     cairo_save(cr);
     cairo_set_operator(cr, BC_CAIRO_OPERATOR_SOURCE);
     // a full, opaque backdrop: deep teal with the iDrive's soft light from the middle
     cairo_pattern_t* bg = cairo_pattern_create_radial(w / 2.0, h * 0.55, 20, w / 2.0, h * 0.55, w * 0.62);
-    cairo_pattern_add_color_stop_rgba(bg, 0, 0.055, 0.180, 0.245, 1);
-    cairo_pattern_add_color_stop_rgba(bg, 1, 0.012, 0.045, 0.075, 1);
+    cairo_pattern_add_color_stop_rgba(bg, 0, kFullInner.r, kFullInner.g, kFullInner.b, 1);
+    cairo_pattern_add_color_stop_rgba(bg, 1, kFullOuter.r, kFullOuter.g, kFullOuter.b, 1);
     cairo_set_source(cr, bg);
     cairo_paint(cr);
     cairo_pattern_destroy(bg);
@@ -684,9 +730,11 @@ void bc_draw_full(cairo_t* cr, const BcModel* m, const BcFonts* f, int w, int h,
     const int electric = bc_electric(m, now);
     char v[24], s[48];
 
-    // centre: speed
+    // centre: speed, and above it the driving mode as the iDrive names it
     const double cx = w / 2.0, cy = h * 0.53;
     speed_gauge(cr, f, m, cx, cy, 168, 16, 104, now);
+    const char* modeName = bc_fes_name(m);
+    if (modeName) chip(cr, f, cx - (advance(cr, f->bold, 13, modeName) + 34) / 2, 18, modeName, mode_colour(m));
     if (bc_known(m, V_GEAR, now) && !electric) {
         snprintf(s, sizeof(s), "%.0f", m->v[V_GEAR].value);
         text(cr, f->bold, 20, cx, cy - 70, s, CENTER, kCyan, 1);

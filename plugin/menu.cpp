@@ -31,12 +31,13 @@ using namespace evo::app;
 const char kPanel[] = "/opt/entry-store-apps/bordcomputer/active/bin/bordcomputer-panel";
 const char kData[] = "/var/local/data/entry-store-apps/bordcomputer";
 const char kDemoFile[] = "/var/local/data/entry-store-apps/bordcomputer/demo";
+const char kWorldFile[] = "/var/local/data/entry-store-apps/bordcomputer/world";
 
 // RHMI ids (Bordcomputer.xml, written by build.py).
 const unsigned kListState = 10, kLiveState = 11;
 const unsigned kFocusList = 51;
 const unsigned kPageModels[PAGE_COUNT] = {31, 32, 33, 34};
-const unsigned kDemoModel = 36;
+const unsigned kDemoModel = 36, kWorldModel = 38;
 const unsigned kHandlerFocus = 1, kHandlerVisible = 11;
 
 // The CDS properties the panel reads (panel/model.c), and the language.
@@ -46,7 +47,7 @@ const char* const kProperties[] = {
     "sensors.battery", "sensors.batteryTemp", "engine.temperature", "sensors.temperatureExterior",
     "sensors.temperatureInterior", "engine.torque", "driving.acceleratorPedal", "driving.acceleration",
     "navigation.GPSExtendedInfo", "navigation.GPSPosition", "driving.gear", "vehicle.fastCharging",
-    "engine.consumption", "vehicle.language"};
+    "engine.consumption", "vehicle.language", "driving.mode", "driving.mode35up"};
 const int kPropertyCount = sizeof(kProperties) / sizeof(kProperties[0]);
 
 bmw::PluginApp* instance;
@@ -159,6 +160,62 @@ void send(const char* line) {
     }
 }
 
+// ---- brand ----------------------------------------------------------------------------------------------------------
+// The design the HMI runs, from the files of /opt/hmi/data/ro/<brand>/ it has mapped or open: this plugin lives in the
+// HMI's own process. Nothing on the car names the brand more directly to a plugin.
+int countBrands(const char* text, int counts[5]) {
+    int any = 0;
+    for (const char* p = text; (p = strstr(p, "/opt/hmi/data/ro/")); ) {
+        p += 17;
+        const char* slash = strchr(p, '/');
+        if (!slash || slash - p > 5) continue;
+        char name[8];
+        memcpy(name, p, slash - p);
+        name[slash - p] = 0;
+        const int b = bc_brand_from_name(name);
+        if (b != BC_BRAND_UNKNOWN) counts[b]++, any = 1;
+    }
+    return any;
+}
+
+int detectBrand() {
+    int counts[5] = {};
+    FILE* f = fopen("/proc/self/maps", "r");
+    if (f) {
+        char line[512];
+        while (fgets(line, sizeof(line), f)) countBrands(line, counts);
+        fclose(f);
+    }
+    // Open files too: assets the HMI reads rather than maps.
+    char path[64], target[256];
+    for (int fd = 0; fd < 1024; ++fd) {
+        snprintf(path, sizeof(path), "/proc/self/fd/%d", fd);
+        const ssize_t n = readlink(path, target, sizeof(target) - 1);
+        if (n <= 0) continue;
+        target[n] = 0;
+        countBrands(target, counts);
+    }
+    int best = BC_BRAND_UNKNOWN;
+    for (int b = BC_BRAND_MINI; b <= BC_BRAND_BMWM; ++b)
+        if (counts[b] > counts[best]) best = b;
+    char note[96];
+    snprintf(note, sizeof(note), "brand %d (mini %d bmw %d bmwi %d bmwm %d)", best, counts[BC_BRAND_MINI],
+             counts[BC_BRAND_BMW], counts[BC_BRAND_BMWI], counts[BC_BRAND_BMWM]);
+    log(note);
+    return best;
+}
+
+const char* brandName(int brand) {
+    static const char* const names[] = {"unknown", "mini", "bmw", "bmwi", "bmwm"};
+    return names[brand >= 0 && brand <= BC_BRAND_BMWM ? brand : 0];
+}
+
+void sendLook() {
+    char line[48];
+    snprintf(line, sizeof(line), "brand %s\nworld %s\n", brandName(model.brand), bc_world_name(model.world));
+    send(line);
+}
+
 // The trip as the plugin counts it, from the HMI's start: the panel starts later and would count less.
 void sendTrip() {
     if (demo || model.startOdo < 0 || model.started == 0) return;
@@ -186,6 +243,7 @@ void present() {
             snprintf(d, sizeof(d), "demo %d\n", demo);
             send(d);
             send(model.german ? "lang de\n" : "lang en\n");
+            sendLook();
             sendTrip();
             told = panelPid;
         }
@@ -221,6 +279,10 @@ void updateList() {
                                 {"Demo-Modus: Elektro", "Demo mode: electric"},
                                 {"Demo-Modus: Verbrenner", "Demo mode: combustion"}};
     text(kDemoModel, states[demo][model.german ? 0 : 1]);
+    const char* worlds[BC_WORLD_COUNT][2] = {{"Farbwelt: wie Fahrmodus", "Colour world: follow driving mode"},
+                                             {"Farbwelt: Lounge", "Colour world: Lounge"},
+                                             {"Farbwelt: Go-Kart", "Colour world: Go-Kart"}};
+    text(kWorldModel, worlds[model.world][model.german ? 0 : 1]);
 }
 
 // Once a second while the list shows: its values, and a panel that died.
@@ -280,6 +342,8 @@ struct Subscribe<0> {
 void subscribeRun(void*) {
     Subscribe<sizeof(kProperties) / sizeof(kProperties[0])>::run(instance);
     log("CDS handlers registered");
+    model.brand = detectBrand();
+    sendLook();
 }
 
 // ---- actions and states ---------------------------------------------------------------------------------------------
@@ -303,12 +367,20 @@ bool toggleDemo(void*, const bmw::Parcel&) {
     } else {
         unlink(kDemoFile);
     }
-    const int german = model.german;
-    bc_model_init(&model);
-    model.german = german;
+    bc_model_reset(&model);
     char d[16];
     snprintf(d, sizeof(d), "demo %d\n", demo);
     send(d);
+    updateList();
+    return true;
+}
+
+bool toggleWorld(void*, const bmw::Parcel&) {
+    model.world = (model.world + 1) % BC_WORLD_COUNT;
+    FILE* f = fopen(kWorldFile, "w");
+    if (f) fprintf(f, "%s\n", bc_world_name(model.world)), fclose(f);
+    log(model.world == BC_WORLD_GOKART ? "world gokart" : model.world == BC_WORLD_LOUNGE ? "world lounge" : "world auto");
+    sendLook();
     updateList();
     return true;
 }
@@ -342,12 +414,19 @@ bool init(bmw::PluginApp* app) {
         if (fscanf(f, "%d", &demo) != 1 || demo < 0 || demo > 2) demo = 0;
         fclose(f);
     }
+    f = fopen(kWorldFile, "r");
+    if (f) {
+        char name[16] = "";
+        if (fscanf(f, "%15s", name) == 1) model.world = bc_world_from_name(name);
+        fclose(f);
+    }
     addAction(app, 2, entry);
     addAction(app, 21, choosePage<PAGE_OVERVIEW>);
     addAction(app, 22, choosePage<PAGE_ENERGY>);
     addAction(app, 23, choosePage<PAGE_TRIP>);
     addAction(app, 24, choosePage<PAGE_DRIVE>);
     addAction(app, 26, toggleDemo);
+    addAction(app, 27, toggleWorld);
     addStateHandler(app, kListState, kHandlerFocus, stateChanged<false, false>);
     addStateHandler(app, kListState, kHandlerVisible, stateChanged<false, true>);
     addStateHandler(app, kLiveState, kHandlerFocus, stateChanged<true, false>);

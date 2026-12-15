@@ -11,6 +11,7 @@
       <raAction id="23" />
       <raAction id="24" />
       <raAction id="26" />
+      <raAction id="27" />
       <hmiAction id="25" target="11" />
     </actions>
     <models>
@@ -30,6 +31,7 @@
       <raDataModel id="33" />
       <raDataModel id="34" />
       <raDataModel id="36" />
+      <raDataModel id="38" />
     </models>
     <events>
       <focusEvent id="51" target="10" />
@@ -43,6 +45,7 @@
           <button id="64" action="24" model="34" />
           <button id="65" action="25" model="35" />
           <button id="66" action="26" model="36" />
+          <button id="67" action="27" model="38" />
         </components>
       </hmiState>
       <hmiState id="11" parentId="10" text=" " textModel="37">

@@ -110,8 +110,61 @@ static void layers(void) {
     CHECK(bc_ilm_parse_flip("genivi-flip-renderorder=maybe\n") == -1);
 }
 
+static void drive_modes(void) {
+    // The HMI's tables (docs/drive-mode-colors.md).
+    const int new35[] = {0, 1, 2, 3, 4, 5, 12, 6, 7, 8, 9, 0};
+    for (int raw = 0; raw <= 11; ++raw) CHECK(bc_fes_from_bus(1, raw) == new35[raw]);
+    CHECK(bc_fes_from_bus(1, 63) == 0);
+    const int old[] = {0, 10, 5, 4, 1, 2, 11, 6, 7, 0};
+    for (int raw = 0; raw <= 9; ++raw) CHECK(bc_fes_from_bus(0, raw) == old[raw]);
+    CHECK(bc_fes_from_bus(0, 15) == 0);
+    CHECK(bc_fes_group(1) == BC_GROUP_SPORT && bc_fes_group(3) == BC_GROUP_SPORT);
+    CHECK(bc_fes_group(4) == BC_GROUP_COMFORT && bc_fes_group(9) == BC_GROUP_COMFORT);
+    CHECK(bc_fes_group(6) == BC_GROUP_ECOPRO && bc_fes_group(8) == BC_GROUP_ECOPRO);
+    CHECK(bc_fes_group(0) == BC_GROUP_NONE && bc_fes_group(11) == BC_GROUP_NONE && bc_fes_group(12) == BC_GROUP_NONE);
+
+    BcModel m;
+    bc_model_init(&m);
+    m.brand = BC_BRAND_MINI;
+    // A MINI in Sport, 35up: the iDrive turns red, the chip says SPORT.
+    bc_model_cds(&m, "driving.mode35up", "{\"mode\":1}", 1);
+    bc_model_cds(&m, "driving.mode", "{\"mode\":15}", 1);
+    CHECK(m.fesMode == 1 && bc_gokart(&m) && !strcmp(bc_fes_name(&m), "SPORT"));
+    bc_model_cds(&m, "driving.mode35up", "{\"mode\":4}", 2);  // Mid
+    CHECK(m.fesMode == 4 && !bc_gokart(&m) && !strcmp(bc_fes_name(&m), "MID"));
+    bc_model_cds(&m, "driving.mode35up", "{\"mode\":3}", 2);  // in the Sport group, but not red
+    CHECK(!bc_gokart(&m));
+    // The older signal when 35up is not valid: bus 4 is Sport, 7 EcoPro (Green).
+    bc_model_cds(&m, "driving.mode35up", "{\"mode\":63}", 3);
+    bc_model_cds(&m, "driving.mode", "{\"driving\":{\"mode\":4}}", 3);
+    CHECK(m.fesMode == 1 && bc_gokart(&m));
+    bc_model_cds(&m, "driving.mode", "7", 3);
+    CHECK(m.fesMode == 6 && !strcmp(bc_fes_name(&m), "GREEN"));
+    // The user's choice wins; a BMW never turns red by itself.
+    m.world = BC_WORLD_GOKART;
+    CHECK(bc_gokart(&m));
+    m.world = BC_WORLD_LOUNGE;
+    bc_model_cds(&m, "driving.mode", "4", 4);
+    CHECK(!bc_gokart(&m));
+    m.world = BC_WORLD_AUTO;
+    m.brand = BC_BRAND_BMW;
+    CHECK(!bc_gokart(&m) && !strcmp(bc_fes_name(&m), "SPORT"));
+    // The colours fade, and a reset keeps the settings.
+    m.brand = BC_BRAND_MINI;
+    bc_model_tick(&m, 5, 0.1);
+    CHECK(m.sport > 0 && m.sport < 1);
+    for (int i = 0; i < 60; ++i) bc_model_tick(&m, 5 + i * 0.1, 0.1);
+    CHECK(m.sport == 1);
+    m.world = BC_WORLD_GOKART;
+    bc_model_reset(&m);
+    CHECK(m.brand == BC_BRAND_MINI && m.world == BC_WORLD_GOKART && m.fesMode == 0 && m.modeRaw == -1);
+    CHECK(bc_world_from_name("lounge") == BC_WORLD_LOUNGE && bc_world_from_name("x") == BC_WORLD_AUTO);
+    CHECK(!strcmp(bc_world_name(BC_WORLD_GOKART), "gokart") && bc_brand_from_name("bmwm") == BC_BRAND_BMWM);
+}
+
 int main(void) {
     json();
+    drive_modes();
     mapping();
     demo_trip();
     format();

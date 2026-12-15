@@ -178,7 +178,85 @@ static void set(BcModel* m, int id, double v, double now) {
     if (id == V_ODO && m->startOdo < 0) m->startOdo = v;
 }
 
+// ---- driving mode ---------------------------------------------------------------------------------------------------
+// The HMI's tables (HmiMain3D of 002.176.001): driving.mode35up 1..10 (CDevCarFES35) and driving.mode 1..8
+// (CDevCarFESRueko) to EFESMode. Other values, among them the "not valid" 63 and 15, mean no mode.
+int bc_fes_from_bus(int mode35up, int raw) {
+    static const unsigned char k35up[10] = {1, 2, 3, 4, 5, 12, 6, 7, 8, 9};
+    static const unsigned char kOld[8] = {10, 5, 4, 1, 2, 11, 6, 7};
+    if (mode35up) return raw >= 1 && raw <= 10 ? k35up[raw - 1] : 0;
+    return raw >= 1 && raw <= 8 ? kOld[raw - 1] : 0;
+}
+
+// CCarFesModeService::onFESModeChanged: bit masks 0xe Sport, 0x230 Comfort, 0x1c0 EcoPro.
+int bc_fes_group(int fesMode) {
+    if (fesMode < 0 || fesMode > 9) return BC_GROUP_NONE;
+    const unsigned bit = 1u << fesMode;
+    if (bit & 0xeu) return BC_GROUP_SPORT;
+    if (bit & 0x230u) return BC_GROUP_COMFORT;
+    if (bit & 0x1c0u) return BC_GROUP_ECOPRO;
+    return BC_GROUP_NONE;
+}
+
+int bc_gokart(const BcModel* m) {
+    if (m->world == BC_WORLD_GOKART) return 1;
+    if (m->world == BC_WORLD_LOUNGE || m->brand != BC_BRAND_MINI) return 0;
+    // CCarDisplaysFarbweltActivity::onFESModeChanged: bit mask 0x806, modes 1, 2 and 11.
+    return m->fesMode >= 0 && m->fesMode <= 11 && ((1u << m->fesMode) & 0x806u) != 0;
+}
+
+int bc_brand_from_name(const char* name) {
+    if (!strcmp(name, "mini")) return BC_BRAND_MINI;
+    if (!strcmp(name, "bmw")) return BC_BRAND_BMW;
+    if (!strcmp(name, "bmwi")) return BC_BRAND_BMWI;
+    if (!strcmp(name, "bmwm")) return BC_BRAND_BMWM;
+    return BC_BRAND_UNKNOWN;
+}
+
+static const char* const kWorlds[BC_WORLD_COUNT] = {"auto", "lounge", "gokart"};
+
+int bc_world_from_name(const char* name) {
+    for (int i = 0; i < BC_WORLD_COUNT; ++i)
+        if (!strcmp(name, kWorlds[i])) return i;
+    return BC_WORLD_AUTO;
+}
+
+const char* bc_world_name(int world) {
+    return world >= 0 && world < BC_WORLD_COUNT ? kWorlds[world] : kWorlds[0];
+}
+
+const char* bc_fes_name(const BcModel* m) {
+    const int group = bc_fes_group(m->fesMode);
+    if (m->brand == BC_BRAND_MINI) {
+        static const char* const mini[] = {NULL, "SPORT", "MID", "GREEN"};
+        return mini[group];
+    }
+    static const char* const bmw[] = {NULL, "SPORT", "COMFORT", "ECO PRO"};
+    return bmw[group];
+}
+
+static void drive_mode(BcModel* m, const char* property, const char* json) {
+    BcNumber numbers[8];
+    const int count = bc_json_numbers(json, numbers, 8);
+    double v;
+    if (count <= 0) return;
+    if (!find(numbers, count, "mode", &v) && !find(numbers, count, "*.mode", &v) &&
+        !find(numbers, count, "*mode35up", &v)) {
+        if (count != 1) return;
+        v = numbers[0].value;
+    }
+    if (!strcmp(property, "driving.mode35up")) m->mode35upRaw = (int)v;
+    else m->modeRaw = (int)v;
+    // A car sends one of the two; the other stays at its "not valid" value.
+    const int newer = bc_fes_from_bus(1, m->mode35upRaw);
+    m->fesMode = newer ? newer : bc_fes_from_bus(0, m->modeRaw);
+}
+
 void bc_model_cds(BcModel* m, const char* property, const char* json, double now) {
+    if (!strcmp(property, "driving.mode") || !strcmp(property, "driving.mode35up")) {
+        drive_mode(m, property, json);
+        return;
+    }
     BcNumber numbers[48];
     int count = -2;
     for (size_t i = 0; i < sizeof(kMappings) / sizeof(kMappings[0]); ++i) {
@@ -203,6 +281,14 @@ void bc_model_init(BcModel* m) {
     memset(m, 0, sizeof(*m));
     m->startOdo = -1;
     m->german = 1;
+    m->modeRaw = m->mode35upRaw = -1;
+}
+
+void bc_model_reset(BcModel* m) {
+    const int german = m->german, brand = m->brand, world = m->world;
+    const double sport = m->sport;
+    bc_model_init(m);
+    m->german = german, m->brand = brand, m->world = world, m->sport = sport;
 }
 
 int bc_known(const BcModel* m, int id, double now) {
@@ -232,6 +318,9 @@ void bc_model_tick(BcModel* m, double now, double dt) {
     const double k = 1 - exp(-dt * 5);
     for (int i = 0; i < V_COUNT; ++i)
         if (m->v[i].known) m->shown[i] += (m->v[i].value - m->shown[i]) * k;
+    // The colour world fades over about a second, as the iDrive's own does.
+    m->sport += (bc_gokart(m) - m->sport) * (1 - exp(-dt * 3));
+    if (fabs(bc_gokart(m) - m->sport) < 0.002) m->sport = bc_gokart(m);
     if (bc_known(m, V_ACC_LAT, now) || bc_known(m, V_ACC_LONG, now)) {
         const float x = (float)m->shown[V_ACC_LAT], y = (float)m->shown[V_ACC_LONG];
         if (!m->trailCount || fabsf(x - m->trailX[0]) + fabsf(y - m->trailY[0]) > 0.05f) {
@@ -285,6 +374,10 @@ void bc_model_demo(BcModel* m, double now, int electric) {
         set(m, V_TORQUE, 140 + 80 * sin(t * 0.3), now);
         set(m, V_GEAR, 4, now);
     }
+    // The modes go round every 20 s: Comfort (MINI: Mid), Sport, EcoPro (MINI: Green); 35up bus values 4, 1, 7.
+    static const int kDemoModes[3] = {4, 1, 7};
+    m->mode35upRaw = kDemoModes[(int)fmod(t / 20, 3)];
+    m->fesMode = bc_fes_from_bus(1, m->mode35upRaw);
     // The demo trip depends on the clock alone, so the plugin's list and the panel show the same.
     m->startOdo = m->v[V_ODO].value - (23.6 + fmod(t * 0.018, 40));
     m->started = now - (1710 + fmod(t, 2200));

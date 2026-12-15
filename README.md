@@ -15,12 +15,15 @@ Open **Media/Radio → Bordcomputer**. The iDrive list shows four pages, each wi
 
 The app decides by itself whether the car is electric (it reports a high-voltage state of charge or electric range) or has a combustion engine, and shows only what the car reports. A value the car does not send shows as "–". It only reads: nothing is ever written to the car.
 
-**Demo mode** (last line of the list) shows invented values for an electric car or a combustion car. The header then says DEMO instead of LIVE.
+**Colour world** follows the car. On a MINI the panel wears the iDrive's Lounge colours and turns to its red Go-Kart world in Sport, as the iDrive itself does when its colour world follows the driving mode. On a BMW the colours stay and the live view shows the driving mode in the iDrive's colour for it. The line **Colour world** in the list fixes Lounge or Go-Kart instead; the car's own setting cannot be read by an app. How the mode and the colours were taken from the firmware: [docs/drive-mode-colors.md](docs/drive-mode-colors.md).
+
+**Demo mode** (second-to-last line of the list) shows invented values for an electric car or a combustion car. The header then says DEMO instead of LIVE.
 
 ## How it works
 
 - `plugin/menu.cpp` is an iDrive PluginApp (RHMI). It subscribes to the HMI's Car Data Service (CDS) properties, such as `driving.speedActual`, `sensors.SOCBatteryHybrid` or `engine.temperature`, updates the list lines and passes every value on to the panel. It runs inside the HMI, so it never blocks: the panel gets its commands over a non-blocking socket, and a panel that dies is restarted at most every five seconds.
 - `panel/` is `bordcomputer-panel`, a small C program. It draws with the car's cairo and its own MINI fonts into shared-memory Wayland buffers on an IVI surface (`0x7eb0c001`). It places that surface above iDrive on layer `0x80000000` with `LayerManagerControl`: only its own entry is added to the layer's render order, every other surface keeps its place, and the screen's layer order is never touched.
+- The plugin learns the brand (MINI, BMW, BMW i, M) from the `/opt/hmi/data/ro/<brand>/` files the HMI has mapped or open, since it runs inside the HMI's process, and tells the panel (`brand`, `world`). The panel maps `driving.mode` / `driving.mode35up` with the HMI's own tables.
 - The panel and the plugin keep their own copy of the values. The plugin counts the trip from the HMI's start and passes its starting point on (`trip`), so both show the same distance and time.
 - The app declares the Store permission `background`: the panel program stays running, idle, while its screen is closed.
 - The JSON layout of each CDS property is read generously (`panel/model.c`): known paths first, then a key at the end of any path, then a single number. The first text of every property is written once to `/var/local/data/entry-store-apps/bordcomputer/cds-samples.txt`, so the formats a real car sends can be checked. The panel's log is `panel.log` next to it.
