@@ -60,7 +60,12 @@ python3 tools/check_emulator.py build/emulator-check
 
 ## Install
 
-In iDrive: **Apps → Repositories → Add repository**, enter `elsi06/entrynav2-bordcomputer` and compare the publisher key fingerprint with the one in the release notes. The HMI loads the plugin at its next start. Read [DISCLAIMER.md](DISCLAIMER.md) first.
+In iDrive: **Apps → Repositories → Add repository**, enter `elsi06/entrynav2-bordcomputer` and compare the publisher key fingerprint with this one:
+
+```text
+0CF95BB4C4458631C01B875EA6FC81E1E0A7B9293555EC7BAC7D5DEEAAFA03DC
+```
+ The HMI loads the plugin at its next start. Read [DISCLAIMER.md](DISCLAIMER.md) first.
 
 ## Licence
 
